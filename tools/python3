@@ -1,0 +1,70 @@
+#!/data/user/0/com.shelby.vcode/files/native/termux/data/data/com.termux/files/usr/bin/bun
+// Thin Python 3 launcher for this container: runs scripts through Pyodide.
+// Usage: python3 <script.py> [args...]   |   python3 -c "<code>"
+import { loadPyodide } from "pyodide";
+import path from "node:path";
+
+const HOME = "/data/user/0/com.shelby.vcode/files/native/home";
+const DEPS = "/host/work/pydeps";
+const args = process.argv.slice(2);
+
+if (!args.length) {
+  console.error("python3: need a script path or -c <code>");
+  process.exit(1);
+}
+
+const localPy = path.join(import.meta.dir, "..", "node_modules", "pyodide");
+const phonePy = "/data/user/0/com.shelby.vcode/files/native/home/work/node_modules/pyodide";
+const indexURL = (await Bun.file(path.join(localPy, "pyodide.asm.mjs")).exists())
+  ? localPy
+  : phonePy;
+const py = await loadPyodide({ indexURL });
+if (!py.FS.analyzePath("/host").exists) py.FS.mkdir("/host");
+py.FS.mount(py.FS.filesystems.NODEFS, { root: HOME }, "/host");
+py.runPython(`import sys; sys.path.insert(0, ${JSON.stringify(DEPS)})`);
+
+const toPyPath = (p) => {
+  const abs = path.resolve(process.cwd(), p);
+  const rel = path.relative(HOME, abs);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new Error("script outside home is not mounted: " + abs);
+  }
+  return "/host/" + rel.split(path.sep).join("/");
+};
+
+let code, scriptPath;
+if (args[0] === "-c") {
+  code = args[1] ?? "";
+} else {
+  scriptPath = toPyPath(args[0]);
+  const rest = args.slice(1);
+  py.globals.set("__args__", py.toPy(rest));
+  py.runPython(
+    `import sys\n` +
+      `sys.path.insert(0, ${JSON.stringify(path.posix.dirname(scriptPath))})\n` +
+      `sys.argv = [${JSON.stringify(scriptPath)}] + list(__args__)`,
+  );
+  code =
+    `import runpy\n` +
+    `try:\n` +
+    `  runpy.run_path(${JSON.stringify(scriptPath)}, run_name="__main__")\n` +
+    `except SystemExit as e:\n` +
+    `  __exit_code__ = 0 if e.code is None else e.code\n`;
+}
+
+py.globals.set("__exit_code__", 0);
+try {
+  py.runPython(code);
+} catch (e) {
+  console.error(e.message ?? String(e));
+  process.exit(1);
+}
+
+const exitCode = py.globals.get("__exit_code__");
+if (exitCode !== 0) {
+  if (typeof exitCode !== "number") {
+    console.error(exitCode);
+    process.exit(1);
+  }
+  process.exit(exitCode);
+}

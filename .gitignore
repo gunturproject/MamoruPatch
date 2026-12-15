@@ -1,0 +1,11 @@
+*.img
+*.bin
+!prebuilt/kj7/stage*/payload.bin
+__pycache__/
+*.pyc
+node_modules/
+payload/build/
+*.elf
+*.o
+linker_resolved.x
+test-*
