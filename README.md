@@ -34,7 +34,10 @@ Release [v1.0-h895-fastboot](https://github.com/gunturproject/MamoruPatch/releas
 | --- | --- | --- |
 | `lk_a_ori.img` | 4194304 | `cafd1f222f9197f3d56ac43f3891faac0681d7df6b645994bc7155be00534ff1` |
 | `lk_a_fenrir_tachikoma_fastboot.img` | 4194544 | `d4ed4105cf106740b651e333bad7ee812d12e20759a7d33afd623b4fb01f1626` |
+| `lk_a_fenrir_tachikoma_fastboot.bin` | 4194544 | `d4ed4105cf106740b651e333bad7ee812d12e20759a7d33afd623b4fb01f1626` |
 | `h895-lk-fastboot-flashable.zip` | 990895 | `601e109e906cd893587a0b6eba954d51b280f3a2f94a69c6907992fcaa8d92e4` |
+
+The `.img` and `.bin` files are the same bytes. The extension changes nothing. Use whichever fits the flashing tool.
 
 The flashable zip carries the patched `lk_a.img` and an `update-binary` script. It saves the old partition to `/sdcard/lk_a_backup_before_patch.img`, finds the `lk_a` block device, writes the image, and syncs. Flash it from OrangeFox or TWRP. Fastboot is not required.
 
