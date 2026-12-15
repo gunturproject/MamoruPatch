@@ -1,86 +1,125 @@
 # MamoruPatch
 
-Fenrir + Tachikoma in one repo, with a single command that runs both. Built and verified against an Infinix X6853 / H895 (MT6789) using the KJ7 bootloader layout.
+Guard the bootchain.
 
-## What is inside
+MamoruPatch runs Fenrir and Tachikoma in one pass. Fenrir breaks the MediaTek verification chain, Tachikoma binds Power + Volume Down to fastboot. The kit was built and checked against an Infinix X6853 / H895 on MT6789 firmware `X6853-H895QSUV-U-BASE-240518V2743`.
 
-- `fenrir/` - Fenrir injector from `RapliVx/fenrir`, the fork that supports KJ7.
-- `tachikoma/` - `RapliVx/Tachikoma`, the power + volume-down fastboot patcher.
-- `prebuilt/kj7/` - compiled KJ7 payload stages. No ARM GNU toolchain needed.
-- `tools/python3` - Pyodide-based Python launcher for running the kit inside the Shelby VibeCode container.
-- `unified_patch.py` - one-shot CLI: Fenrir first, then Tachikoma, then verify.
+## Verified device
 
-## One-shot usage
+| Field | Value |
+| --- | --- |
+| Model | Infinix X6853 |
+| Board | `H895` |
+| Chipset | `mt6789` |
+| Build | `X6853-H895QSUV-U-BASE-240518V2743` |
+| Build string in LK | `b5186bf51_202405180427` |
+| Active slot | `_a` |
+| Fenrir profile | `KJ7` |
+| Tachikoma profile | `x6853` |
 
-On a normal Linux/macOS/Windows machine with Python 3.8+:
+The device reports a shared LK layout with KJ7. The `X6886` profile does not match this image because its `force_green_state` pattern is absent here.
 
-```sh
-pip install -r fenrir/requirements.txt
-python3 unified_patch.py kj7 lk_a.img -o lk_a_fastboot.img
-```
+`dtbo_a.img` settles the key mapping, so no guessing:
 
-Inside the phone container, use the bundled launcher:
-
-```sh
-./tools/python3 unified_patch.py kj7 /host/uploads/lk_a.img \
-  -o /host/work/lk_a_fastboot.img
-```
-
-The output SHA256 for the supplied `lk_a.img` is:
-
-```
-d4ed4105cf106740b651e333bad7ee812d12e20759a7d33afd623b4fb01f1626
-```
-
-## Running the tools separately
-
-```sh
-python3 fenrir/injector/inject.py KJ7 lk_a.img \
-  -o lk_a_fenrir.img -p prebuilt
-python3 tachikoma/patch_lk_fastboot.py kj7 lk_a_fenrir.img \
-  -o lk_a_fastboot.img
-```
-
-## Why the KJ7 profile on an Infinix X6853
-
-The device reports `Infinix-X6853 / H895 / mt6789`, build `X6853-H895QSUV-U-BASE-240518V2743`. The bootloader image matches the KJ7 profile byte-for-byte for the relevant patches. The X6886 profile does not: its `force_green_state` pattern is absent from this image. Both devices share the H895 LK base, so the KJ7 profile is the correct binary profile despite the different marketing name.
-
-Tachikoma has a dedicated `x6853` profile. It uses an explicit pattern instead of
-auto-scan because this build calls `enable_factory()` at `0x6e090`, one byte
-different from the generic KJ7 pattern. `unified_patch.py` maps `x6853` and
-`h895` to Fenrir's `KJ7` profile automatically.
-
-```sh
-python3 unified_patch.py x6853 lk_a.img -o lk_a_fastboot.img
-```
-
-The key mapping was verified from `dtbo_a.img`, not assumed:
-
-- `mediatek,hw-init-map[0] = 0x73` (Volume Up)
-- `mediatek,hw-init-map[1] = 0x72` (Volume Down)
+- `mediatek,hw-init-map[0] = 0x73` for Volume Up
+- `mediatek,hw-init-map[1] = 0x72` for Volume Down
 - `mediatek,hw-factory-key = 1`
 - `mediatek,hw-recovery-key = 0`
 
-## Rebuilding the payloads
+## Downloads
 
-The prebuilt payloads were compiled with Zig 0.15.2 using `fenrir/payload/build-zig.sh`. On a machine with an ARM GNU toolchain, the original Makefile also works:
+Release [v1.0-h895-fastboot](https://github.com/gunturproject/MamoruPatch/releases/tag/v1.0-h895-fastboot) ships three files:
+
+| File | Size | SHA256 |
+| --- | --- | --- |
+| `lk_a_ori.img` | 4194304 | `cafd1f222f9197f3d56ac43f3891faac0681d7df6b645994bc7155be00534ff1` |
+| `lk_a_fenrir_tachikoma_fastboot.img` | 4194544 | `d4ed4105cf106740b651e333bad7ee812d12e20759a7d33afd623b4fb01f1626` |
+| `h895-lk-fastboot-flashable.zip` | 990895 | `601e109e906cd893587a0b6eba954d51b280f3a2f94a69c6907992fcaa8d92e4` |
+
+The flashable zip carries the patched `lk_a.img` and an `update-binary` script. It saves the old partition to `/sdcard/lk_a_backup_before_patch.img`, finds the `lk_a` block device, writes the image, and syncs. Flash it from OrangeFox or TWRP. Fastboot is not required.
+
+## Quick start
+
+On a computer with Python 3.8 or newer:
 
 ```sh
-cd fenrir/payload
-make DEVICE=kj7 all
+pip install -r fenrir/requirements.txt
+python3 unified_patch.py x6853 lk_a.img -o lk_a_fastboot.img
 ```
 
-The injector expects payloads at `prebuilt/<device>/<stage>/payload.bin`.
+Inside the Shelby VibeCode container, use the bundled launcher:
 
-## Scope
+```sh
+./tools/python3 unified_patch.py x6853 /host/uploads/lk_a.img \
+  -o /host/work/lk_a_fastboot.img
+```
 
-The patcher verifies structure, Fenrir signatures, cert2 override, and the updated hash. It cannot verify runtime state. Two things remain outside the image:
+`x6853` and `h895` both map to Fenrir's `KJ7` profile. The Tachikoma profile `x6853` uses an explicit pattern because this firmware calls `enable_factory()` at `0x6e090`. The generic KJ7 pattern expects `0x6e3ac` and misses this build.
 
-- whether `seccfg` is actually unlocked, which decides if preloader skips `bl2_ext` verification;
-- the contents of `lk_b`, since only slot A was supplied.
+## What lands in the image
 
-A UART boot log with `[PART] img_auth_required = 0` and `cert vfy(0 ms)` closes the first point.
+| Step | Result |
+| --- | --- |
+| Fenrir payload | `stage1`, `stage2`, `stage3` injected into unused UFS-era code regions |
+| `sec_get_vfy_policy` | 3 hits, verification policy forced to success |
+| `force_green_state` | 1 hit, boot state reported as green |
+| `bypass_security_control` | 2 hits |
+| `spoof_get_sboot_state` | 3 hits |
+| `spoof_lock_state` | 3 hits |
+| `dont_relock_seccfg` | 1 hit |
+| cert2 | OVERRIDE block, prefix `0xa0`, hashes recalculated for `lk`, `bl2_ext`, `aee` |
+| Tachikoma | `lk+0xa68c` becomes `b 0xa678`, `lk+0xa690` becomes `nop`, cert2 hash updated |
+
+Final verification reports `PASS`, with `SEC_VFY_STOCK` gone from `lk` and `bl2_ext` and `SEC_VFY_FENRIR` present in both.
+
+`stage1` and `stage3` are code-execution demos. `stage2` adds fastboot commands: `oem status`, `oem read32`, `oem lklog`, `oem reboot-recovery`, and `oem reboot-fastboot`. None of the three is required for the exploit. A build without them also passes Tachikoma:
+
+```sh
+./tools/python3 fenrir/injector/inject.py KJ7 lk_a.img \
+  -o lk_a_fenrir.img -p prebuilt
+./tools/python3 tachikoma/patch_lk_fastboot.py x6853 lk_a_fenrir.img \
+  -o lk_a_fastboot.img
+```
+
+## Repo layout
+
+```text
+fenrir/                 Fenrir injector from RapliVx/fenrir
+  injector/             Device profiles and binary patch engine
+  payload/              C source, Makefile, build-zig.sh
+tachikoma/              Fastboot key patcher
+  patch_lk_fastboot.py  DEVICES includes kj7 and x6853
+prebuilt/kj7/           Compiled stage1, stage2, stage3 payloads
+tools/python3           Pyodide launcher for the phone container
+unified_patch.py        One-shot Fenrir, then Tachikoma, then verify
+```
+
+Payloads were compiled with Zig 0.15.2. On a machine with an ARM GNU toolchain, `make DEVICE=kj7 all` inside `fenrir/payload` also works. The injector reads payloads from `prebuilt/<device>/<stage>/payload.bin`.
+
+## Other devices
+
+Fenrir carries 16 device profiles. Adding one means editing three places:
+
+- `fenrir/injector/devices.py`: patterns, patch addresses, pivot addresses, cert mode
+- `fenrir/payload/devices/<codename>.h`: absolute addresses used by the payload
+- `tachikoma/patch_lk_fastboot.py`: an explicit pattern when auto-scan misses
+
+A device is only a candidate when its preloader skips `bl2_ext` verification while `seccfg` is unlocked. Pattern edits cannot create that behavior.
+
+## Status
+
+| Item | State |
+| --- | --- |
+| Patched slot A, static verification | Passed |
+| Unified CLI, release assets, zip structure | Passed |
+| Runtime boot test on the device | Not done |
+| `lk_b` | Not available; the supplied file was 4 MB of zeros |
+| `img_auth_required = 0` from UART log | Not captured |
+
+Flash the patched `lk_a` and hold Power + Volume Down. If fastboot appears, the runtime preconditions are met. A UART line `[PART] img_auth_required = 0` with `cert vfy(0 ms)` proves the same thing on paper.
+
+To restore, flash `lk_a_ori.img` or the backup written by the zip.
 
 ## License
 
-AGPL-3.0 for Fenrir, GPL-3.0 for Tachikoma. See the LICENSE files in each directory.
+Fenrir is AGPL-3.0. Tachikoma is GPL-3.0. See the LICENSE files in each directory.
