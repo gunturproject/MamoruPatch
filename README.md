@@ -1,4 +1,4 @@
-# h895-bootchain-kit
+# kitsune-bootchain
 
 Fenrir + Tachikoma in one repo, with a single command that runs both. Built and verified against an Infinix X6853 / H895 (MT6789) using the KJ7 bootloader layout.
 
