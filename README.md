@@ -28,7 +28,7 @@ The device reports a shared LK layout with KJ7. The `X6886` profile does not mat
 
 ## Downloads (tested working build)
 
-The old `release/` assets have been removed from this repository. They injected the stage1/2/3 demo payloads, and stage1 overwrote a live `emmc_init()` body. That build booted into a payload recursion and crashed.
+The old `release/` assets and the old GitHub release have been removed. They injected the stage1/2/3 demo payloads, and stage1 overwrote a live `emmc_init()` body. That build booted into a payload recursion and crashed.
 
 Use the verified no-payload build in [`verified/`](verified/):
 
@@ -116,7 +116,7 @@ A device is only a candidate when its preloader skips `bl2_ext` verification whi
 | Item | State |
 | --- | --- |
 | Patched slot A, static verification | Passed |
-| Unified CLI, release assets, zip structure | Passed |
+| Verified no-payload image, zip structure | Passed |
 | Runtime boot test on the device | Passed — user flashed `verified/lk_a_tested.img` and booted successfully |
 | `lk_b` | Not available; the supplied file was 4 MB of zeros |
 | `img_auth_required = 0` from UART log | Not captured |
