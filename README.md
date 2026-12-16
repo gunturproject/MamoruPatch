@@ -26,22 +26,24 @@ The device reports a shared LK layout with KJ7. The `X6886` profile does not mat
 - `mediatek,hw-factory-key = 1`
 - `mediatek,hw-recovery-key = 0`
 
-## Downloads
+## Downloads (tested working build)
 
-Release [v1.0-h895-fastboot](https://github.com/gunturproject/MamoruPatch/releases/tag/v1.0-h895-fastboot) ships three files:
+The old `release/` assets have been removed from this repository. They injected the stage1/2/3 demo payloads, and stage1 overwrote a live `emmc_init()` body. That build booted into a payload recursion and crashed.
+
+Use the verified no-payload build in [`verified/`](verified/):
 
 | File | Size | SHA256 |
 | --- | --- | --- |
-| `lk_a_ori.img` | 4194304 | `cafd1f222f9197f3d56ac43f3891faac0681d7df6b645994bc7155be00534ff1` |
-| `lk_a_fenrir_tachikoma_fastboot.img` | 4194544 | `d4ed4105cf106740b651e333bad7ee812d12e20759a7d33afd623b4fb01f1626` |
-| `lk_a_fenrir_tachikoma_fastboot.bin` | 4194544 | `d4ed4105cf106740b651e333bad7ee812d12e20759a7d33afd623b4fb01f1626` |
-| `h895-lk-fastboot-flashable.zip` | 990895 | `601e109e906cd893587a0b6eba954d51b280f3a2f94a69c6907992fcaa8d92e4` |
+| `verified/lk_a_tested.img` | 4194304 | `5478b3a4057d69cb70f775aa7761df98ce5fe1ad99494b91ba0c8c24b7ffb164` |
+| `verified/h895-lk-fastboot-no-payloads.zip` | 1012575 | `5780e4847b3e717d5afb56fb25da8cc3a2b77dc2352d76cde68b49dffe22f056` |
 
-The `.img` and `.bin` files are the same bytes. The extension changes nothing. Use whichever fits the flashing tool.
+`verified/lk_a_tested.img` is the exact image that was flashed and boot-tested successfully. It keeps every Fenrir verification bypass, the Fenrir cert2 OVERRIDE, and the Tachikoma fastboot hook, with no payload stages.
 
-The flashable zip carries the patched `lk_a.img` and an `update-binary` script. It saves the old partition to `/sdcard/lk_a_backup_before_patch.img`, finds the `lk_a` block device, writes the image, and syncs. Flash it from OrangeFox or TWRP. Fastboot is not required.
+The flashable zip carries this image and an `update-binary` script. It saves the old partition to `/sdcard/lk_a_backup_before_patch.img`, finds the `lk_a` block device, writes exactly 4194304 bytes with `dd bs=4096`, and syncs. Flash it from OrangeFox or TWRP. Fastboot is not required for flashing.
 
 ## Quick start
+
+The tested image in `verified/` is already patched — flash it directly. The CLI below reproduces a patched image but still injects the demo payloads by default; disable stage1/2/3 before using it on this device.
 
 On a computer with Python 3.8 or newer:
 
@@ -63,7 +65,7 @@ Inside the Shelby VibeCode container, use the bundled launcher:
 
 | Step | Result |
 | --- | --- |
-| Fenrir payload | `stage1`, `stage2`, `stage3` injected into unused UFS-era code regions |
+| Fenrir payload | `stage1`, `stage2`, `stage3` disabled in the tested build; the payload regions were live code on this firmware |
 | `sec_get_vfy_policy` | 3 hits, verification policy forced to success |
 | `force_green_state` | 1 hit, boot state reported as green |
 | `bypass_security_control` | 2 hits |
@@ -115,13 +117,13 @@ A device is only a candidate when its preloader skips `bl2_ext` verification whi
 | --- | --- |
 | Patched slot A, static verification | Passed |
 | Unified CLI, release assets, zip structure | Passed |
-| Runtime boot test on the device | Not done |
+| Runtime boot test on the device | Passed — user flashed `verified/lk_a_tested.img` and booted successfully |
 | `lk_b` | Not available; the supplied file was 4 MB of zeros |
 | `img_auth_required = 0` from UART log | Not captured |
 
 Flash the patched `lk_a` and hold Power + Volume Down. If fastboot appears, the runtime preconditions are met. A UART line `[PART] img_auth_required = 0` with `cert vfy(0 ms)` proves the same thing on paper.
 
-To restore, flash `lk_a_ori.img` or the backup written by the zip.
+To restore, flash the backup written by the zip (`/sdcard/lk_a_backup_before_patch.img`) or the stock `lk_a` from your firmware package.
 
 ## License
 
