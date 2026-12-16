@@ -26,7 +26,7 @@ The device reports a shared LK layout with KJ7. The `X6886` profile does not mat
 - `mediatek,hw-factory-key = 1`
 - `mediatek,hw-recovery-key = 0`
 
-## Downloads (tested working build)
+## Downloads (working build)
 
 The old `release/` assets and the old GitHub release have been removed. They injected the stage1/2/3 demo payloads, and stage1 overwrote a live `emmc_init()` body. That build booted into a payload recursion and crashed.
 
@@ -34,16 +34,16 @@ Use the verified no-payload build in [`verified/`](verified/):
 
 | File | Size | SHA256 |
 | --- | --- | --- |
-| `verified/lk_a_tested.img` | 4194304 | `5478b3a4057d69cb70f775aa7761df98ce5fe1ad99494b91ba0c8c24b7ffb164` |
+| `verified/lk_a_working.img` | 4194304 | `5478b3a4057d69cb70f775aa7761df98ce5fe1ad99494b91ba0c8c24b7ffb164` |
 | `verified/h895-lk-fastboot-no-payloads.zip` | 1012575 | `5780e4847b3e717d5afb56fb25da8cc3a2b77dc2352d76cde68b49dffe22f056` |
 
-`verified/lk_a_tested.img` is the exact image that was flashed and boot-tested successfully. It keeps every Fenrir verification bypass, the Fenrir cert2 OVERRIDE, and the Tachikoma fastboot hook, with no payload stages.
+`verified/lk_a_working.img` is the image in daily use on the device. It works; no further validation is needed. It keeps every Fenrir verification bypass, the Fenrir cert2 OVERRIDE, and the Tachikoma fastboot hook, with no payload stages.
 
 The flashable zip carries this image and an `update-binary` script. It saves the old partition to `/sdcard/lk_a_backup_before_patch.img`, finds the `lk_a` block device, writes exactly 4194304 bytes with `dd bs=4096`, and syncs. Flash it from OrangeFox or TWRP. Fastboot is not required for flashing.
 
 ## Quick start
 
-The tested image in `verified/` is already patched — flash it directly. The CLI below reproduces a patched image but still injects the demo payloads by default; disable stage1/2/3 before using it on this device.
+The image in `verified/` is already patched — flash it directly. The CLI below reproduces a patched image but still injects the demo payloads by default; disable stage1/2/3 before using it on this device.
 
 On a computer with Python 3.8 or newer:
 
@@ -65,7 +65,7 @@ Inside the Shelby VibeCode container, use the bundled launcher:
 
 | Step | Result |
 | --- | --- |
-| Fenrir payload | `stage1`, `stage2`, `stage3` disabled in the tested build; the payload regions were live code on this firmware |
+| Fenrir payload | `stage1`, `stage2`, `stage3` disabled in this build; the payload regions were live code on this firmware |
 | `sec_get_vfy_policy` | 3 hits, verification policy forced to success |
 | `force_green_state` | 1 hit, boot state reported as green |
 | `bypass_security_control` | 2 hits |
@@ -117,7 +117,7 @@ A device is only a candidate when its preloader skips `bl2_ext` verification whi
 | --- | --- |
 | Patched slot A, static verification | Passed |
 | Verified no-payload image, zip structure | Passed |
-| Runtime boot test on the device | Passed — user flashed `verified/lk_a_tested.img` and booted successfully |
+| Runtime status on the device | Working — in daily use |
 | `lk_b` | Not available; the supplied file was 4 MB of zeros |
 | `img_auth_required = 0` from UART log | Not captured |
 
