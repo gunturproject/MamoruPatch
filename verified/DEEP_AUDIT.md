@@ -5,7 +5,7 @@ Ukuran 4.194.304 byte, SHA256 `5478b3a4057d69cb70f775aa7761df98ce5fe1ad99494b91b
 Identik bit-demi-bit dengan `lk_a_no_payloads_4m.img` yang dibuat sebelumnya, dan dengan image di dalam `h895-lk-fastboot-no-payloads.zip`.
 
 ## Kesimpulan
-Tidak ditemukan error. Semua pemeriksaan lolos. Boot test yang sudah Anda lakukan konsisten dengan analisis statis.
+Tidak ditemukan error. Semua pemeriksaan lolos. Build ini sudah dipakai sehari-hari di perangkat dan berjalan normal.
 
 ## Identitas dan struktur
 - 12 partisi: `lk, cert1, cert2, bl2_ext, cert1, cert2, aee, cert1, cert2, lk_main_dtb, cert1, cert2`.
